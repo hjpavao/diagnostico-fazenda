@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Diagnóstico de Fazenda</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=DM+Mono:wght@400;500&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --verde: #1A3D2B;
+  --verde-medio: #2D6A4F;
+  --verde-claro: #52B788;
+  --verde-menta: #B7E4C7;
+  --verde-fundo: #F0FAF4;
+  --dourado: #C9964A;
+  --dourado-claro: #F4D58D;
+  --creme: #FDFAF5;
+  --bege: #F5F0E8;
+  --cinza: #6B7280;
+  --cinza-claro: #E5E7EB;
+  --escuro: #111816;
+  --branco: #FFFFFF;
+  --vermelho: #B91C1C;
+  --amarelo: #D97706;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Outfit', sans-serif; background: var(--creme); color: var(--escuro); min-height: 100vh; }
+
+/* DROP */
+#drop-screen {
+  min-height: 100vh; display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  background: var(--verde); position: relative; overflow: hidden;
+}
+#drop-screen::before {
+  content: ''; position: absolute; inset: 0;
+  background: radial-gradient(ellipse at 20% 50%, rgba(82,183,136,0.15) 0%, transparent 60%),
+              radial-gradient(ellipse at 80% 20%, rgba(201,150,74,0.1) 0%, transparent 50%);
+}
+.drop-pattern {
+  position: absolute; inset: 0;
+  background-image: repeating-linear-gradient(-45deg, transparent, transparent 40px, rgba(255,255,255,0.015) 40px, rgba(255,255,255,0.015) 41px);
+}
+.drop-content { position: relative; z-index: 2; text-align: center; padding: 2rem; max-width: 540px; width: 100%; }
+.drop-logo { font-family: 'Playfair Display', serif; font-size: 0.9rem; color: var(--verde-menta); letter-spacing: 0.3em; text-transform: uppercase; margin-bottom: 2.5rem; opacity: 0.8; }
+.drop-icon { width: 90px; height: 90px; border: 2px solid rgba(82,183,136,0.4); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 2rem; font-size: 2.2rem; animation: pulsar 3s ease-in-out infinite; }
+@keyframes pulsar { 0%,100%{box-shadow:0 0 0 0 rgba(82,183,136,0.3)} 50%{box-shadow:0 0 0 20px rgba(82,183,136,0)} }
+.drop-title { font-family: 'Playfair Display', serif; font-size: clamp(2rem,5vw,3.2rem); color: var(--branco); margin-bottom: 0.75rem; line-height: 1.15; }
+.drop-title em { color: var(--dourado-claro); font-style: italic; }
+.drop-subtitle { font-size: 0.9rem; color: rgba(255,255,255,0.5); margin-bottom: 2.5rem; font-weight: 300; }
+.drop-zone { border: 2px dashed rgba(82,183,136,0.5); border-radius: 16px; padding: 2.5rem 3rem; cursor: pointer; transition: all 0.3s; background: rgba(255,255,255,0.03); width: 100%; }
+.drop-zone:hover,.drop-zone.drag-over { border-color: var(--verde-claro); background: rgba(82,183,136,0.08); transform: scale(1.02); }
+.drop-zone-text { color: rgba(255,255,255,0.7); font-size: 0.95rem; margin-bottom: 0.5rem; }
+.drop-zone-sub { color: rgba(255,255,255,0.35); font-size: 0.8rem; margin-bottom: 1.2rem; }
+.btn-upload { display: inline-block; padding: 10px 24px; background: var(--verde-claro); color: var(--verde); border-radius: 8px; font-family: 'Outfit',sans-serif; font-weight: 600; font-size: 0.88rem; cursor: pointer; border: none; transition: all 0.2s; }
+.btn-upload:hover { background: var(--verde-menta); }
+#file-input { display: none; }
+
+/* APP */
+#app { display: none; }
+
+/* HEADER */
+.app-header { background: var(--verde); color: var(--branco); padding: 0 2.5rem; height: 60px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 20px rgba(0,0,0,0.3); }
+.app-logo { font-family: 'Playfair Display', serif; font-size: 1.05rem; color: var(--branco); display: flex; align-items: center; gap: 10px; }
+.app-logo-dot { width: 8px; height: 8px; background: var(--verde-claro); border-radius: 50%; }
+.app-meta { display: flex; align-items: center; gap: 1rem; }
+.badge { padding: 4px 12px; border-radius: 20px; font-size: 0.72rem; font-weight: 600; letter-spacing: 0.05em; }
+.badge-safra { background: rgba(82,183,136,0.2); color: var(--verde-claro); }
+.badge-data { background: rgba(201,150,74,0.2); color: var(--dourado-claro); font-family: 'DM Mono',monospace; }
+.btn-novo { padding: 7px 16px; background: transparent; border: 1px solid rgba(255,255,255,0.2); border-radius: 6px; color: rgba(255,255,255,0.7); font-size: 0.78rem; cursor: pointer; font-family: 'Outfit',sans-serif; transition: all 0.2s; }
+.btn-novo:hover { border-color: var(--verde-claro); color: var(--verde-claro); }
+
+/* HERO */
+.hero { background: linear-gradient(135deg, var(--verde) 0%, var(--verde-medio) 100%); padding: 3rem 2.5rem; color: var(--branco); position: relative; overflow: hidden; }
+.hero::after { content: ''; position: absolute; right: -100px; top: -100px; width: 400px; height: 400px; border-radius: 50%; background: radial-gradient(circle, rgba(82,183,136,0.12), transparent 70%); }
+.hero-inner { max-width: 1100px; margin: 0 auto; position: relative; z-index: 1; }
+.hero-label { font-size: 0.7rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--verde-claro); margin-bottom: 0.6rem; font-weight: 500; }
+.hero-title { font-family: 'Playfair Display', serif; font-size: clamp(1.8rem,4vw,2.6rem); margin-bottom: 0.4rem; line-height: 1.2; }
+.hero-title span { color: var(--dourado-claro); }
+.hero-sub { font-size: 0.88rem; color: rgba(255,255,255,0.5); font-weight: 300; margin-bottom: 2rem; }
+.hero-stats { display: flex; gap: 2.5rem; flex-wrap: wrap; }
+.hero-stat-val { font-family: 'Playfair Display', serif; font-size: 1.7rem; color: var(--branco); line-height: 1; margin-bottom: 2px; }
+.hero-stat-label { font-size: 0.68rem; color: rgba(255,255,255,0.4); text-transform: uppercase; letter-spacing: 0.08em; }
+
+/* MAIN */
+.main { max-width: 1100px; margin: 0 auto; padding: 2.5rem; }
+.section { margin-bottom: 2.5rem; }
+.section-header { display: flex; align-items: baseline; gap: 1rem; margin-bottom: 1.25rem; padding-bottom: 0.75rem; border-bottom: 1px solid var(--cinza-claro); }
+.section-title { font-family: 'Playfair Display', serif; font-size: 1.35rem; color: var(--verde); }
+.section-label { font-size: 0.7rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--cinza); }
+
+/* KPI */
+.kpi-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 1rem; }
+.kpi-card { background: var(--branco); border-radius: 14px; padding: 1.3rem 1.4rem; box-shadow: 0 1px 8px rgba(0,0,0,0.06); border-left: 4px solid var(--cinza-claro); transition: transform 0.2s,box-shadow 0.2s; }
+.kpi-card:hover { transform: translateY(-3px); box-shadow: 0 8px 24px rgba(0,0,0,0.1); }
+.kpi-card.bom { border-left-color: var(--verde-claro); }
+.kpi-card.atencao { border-left-color: var(--amarelo); }
+.kpi-card.ruim { border-left-color: var(--vermelho); }
+.kpi-label { font-size: 0.67rem; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--cinza); margin-bottom: 0.5rem; }
+.kpi-value { font-family: 'Playfair Display', serif; font-size: 2rem; color: var(--escuro); line-height: 1; margin-bottom: 2px; }
+.kpi-unit { font-size: 0.7rem; color: var(--cinza); margin-bottom: 0.75rem; }
+.kpi-bench-row { display: flex; align-items: center; gap: 7px; }
+.kpi-bench-label { font-size: 0.66rem; color: var(--cinza); white-space: nowrap; }
+.kpi-bar { flex: 1; height: 3px; background: var(--cinza-claro); border-radius: 2px; overflow: hidden; }
+.kpi-bar-fill { height: 100%; border-radius: 2px; transition: width 1s ease; }
+.bom .kpi-bar-fill { background: var(--verde-claro); }
+.atencao .kpi-bar-fill { background: var(--amarelo); }
+.ruim .kpi-bar-fill { background: var(--vermelho); }
+.kpi-status { font-size: 0.64rem; font-weight: 700; padding: 2px 8px; border-radius: 10px; white-space: nowrap; }
+.bom .kpi-status { background: var(--verde-fundo); color: var(--verde-medio); }
+.atencao .kpi-status { background: #FEF3C7; color: var(--amarelo); }
+.ruim .kpi-status { background: #FEE2E2; color: var(--vermelho); }
+
+/* CARDS */
+.cards-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; }
+.card { background: var(--branco); border-radius: 14px; padding: 1.4rem; box-shadow: 0 1px 8px rgba(0,0,0,0.06); }
+.card-title { font-size: 0.7rem; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--cinza); margin-bottom: 1rem; display: flex; align-items: center; gap: 7px; }
+
+/* DATA ROW */
+.data-row { display: flex; justify-content: space-between; align-items: center; padding: 9px 0; border-bottom: 1px solid var(--cinza-claro); }
+.data-row:last-child { border-bottom: none; }
+.data-label { font-size: 0.82rem; color: var(--cinza); }
+.data-value { font-family: 'DM Mono',monospace; font-size: 0.85rem; font-weight: 500; color: var(--escuro); }
+.data-value.destaque { color: var(--verde-medio); font-weight: 700; }
+.data-value.positivo { color: var(--verde-claro); }
+.data-value.negativo { color: var(--vermelho); }
+.data-value.atencao { color: var(--amarelo); }
+
+/* BENCH */
+.bench-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+.bench-table th { text-align: left; padding: 8px 10px; font-size: 0.67rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--cinza); border-bottom: 2px solid var(--cinza-claro); }
+.bench-table td { padding: 10px 10px; border-bottom: 1px solid var(--cinza-claro); vertical-align: middle; }
+.bench-table tr:last-child td { border-bottom: none; }
+.bench-table tr:hover td { background: var(--verde-fundo); }
+.pill { display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: 0.67rem; font-weight: 700; }
+.pill-bom { background: var(--verde-fundo); color: var(--verde-medio); }
+.pill-atencao { background: #FEF3C7; color: var(--amarelo); }
+.pill-ruim { background: #FEE2E2; color: var(--vermelho); }
+
+/* FINANCEIRO */
+.fin-summary { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1rem; margin-bottom: 1.25rem; }
+.fin-block { background: var(--branco); border-radius: 14px; padding: 1.3rem; box-shadow: 0 1px 8px rgba(0,0,0,0.06); text-align: center; }
+.fin-block-label { font-size: 0.68rem; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--cinza); margin-bottom: 0.4rem; }
+.fin-block-value { font-family: 'Playfair Display', serif; font-size: 1.5rem; line-height: 1; margin-bottom: 2px; }
+.fin-block-sub { font-size: 0.7rem; color: var(--cinza); }
+
+/* OBS + PONTO B */
+.obs-title { font-family: 'Playfair Display', serif; font-size: 1rem; color: var(--dourado); margin-bottom: 0.5rem; }
+.obs-box { background: var(--bege); border-left: 4px solid var(--dourado); border-radius: 0 12px 12px 0; padding: 1.4rem; font-size: 0.87rem; color: var(--escuro); line-height: 1.7; }
+.pontob-box { background: linear-gradient(135deg, var(--verde) 0%, var(--verde-medio) 100%); border-radius: 14px; padding: 2rem; color: var(--branco); height: 100%; }
+.pontob-label { font-size: 0.68rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--verde-claro); margin-bottom: 0.4rem; }
+.pontob-title { font-family: 'Playfair Display', serif; font-size: 1.3rem; margin-bottom: 0.75rem; }
+.pontob-text { font-size: 0.88rem; color: rgba(255,255,255,0.7); line-height: 1.7; }
+
+/* FOOTER */
+.app-footer { background: var(--verde); padding: 1.5rem 2.5rem; display: flex; justify-content: space-between; align-items: center; margin-top: 3rem; }
+.footer-info { font-size: 0.73rem; color: rgba(255,255,255,0.4); font-family: 'DM Mono',monospace; }
+.btn-ppt { padding: 11px 26px; background: var(--dourado); color: var(--branco); border: none; border-radius: 8px; font-family: 'Outfit',sans-serif; font-weight: 600; font-size: 0.88rem; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; gap: 7px; }
+.btn-ppt:hover { background: #B8852D; transform: translateY(-1px); }
+
+/* ANIM */
+@keyframes fadeUp { from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:translateY(0)} }
+.fade-up { animation: fadeUp 0.5s ease forwards; }
+.d1{animation-delay:0.05s;opacity:0} .d2{animation-delay:0.15s;opacity:0} .d3{animation-delay:0.25s;opacity:0} .d4{animation-delay:0.35s;opacity:0}
+
+@media(max-width:900px){ .kpi-grid{grid-template-columns:repeat(2,1fr)} .cards-grid{grid-template-columns:1fr} .fin-summary{grid-template-columns:1fr} }
+@media(max-width:600px){ .kpi-grid{grid-template-columns:1fr 1fr} .main{padding:1.5rem 1rem} .app-header{padding:0 1rem} .hero{padding:2rem 1rem} }
+</style>
+</head>
+<body>
+
+<div id="drop-screen">
+  <div class="drop-pattern"></div>
+  <div class="drop-content">
+    <div class="drop-logo">Gestão de Fazenda</div>
+    <div class="drop-icon">🌿</div>
+    <h1 class="drop-title">Diagnóstico<br><em>de Fazenda</em></h1>
+    <p class="drop-subtitle">Carregue o arquivo gerado pela planilha para visualizar o diagnóstico completo</p>
+    <div class="drop-zone" id="drop-zone">
+      <p class="drop-zone-text">📂 Arraste o arquivo <strong>diagnostico.json</strong> aqui</p>
+      <p class="drop-zone-sub">ou clique para selecionar</p>
+      <button class="btn-upload" onclick="document.getElementById('file-input').click()">Selecionar arquivo</button>
+    </div>
+    <input type="file" id="file-input" accept=".json">
+  </div>
+</div>
+
+<div id="app">
+  <header class="app-header">
+    <div class="app-logo"><div class="app-logo-dot"></div>Diagnóstico de Fazenda</div>
+    <div class="app-meta">
+      <span class="badge badge-safra" id="h-safra">—</span>
+      <span class="badge badge-data" id="h-data">—</span>
+      <button class="btn-novo" onclick="resetApp()">↑ Novo arquivo</button>
+    </div>
+  </header>
+
+  <div class="hero">
+    <div class="hero-inner">
+      <div class="hero-label">Diagnóstico — Ponto A</div>
+      <h1 class="hero-title" id="hero-nome">—</h1>
+      <p class="hero-sub" id="hero-sub">—</p>
+      <div class="hero-stats" id="hero-stats"></div>
+    </div>
+  </div>
+
+  <div class="main">
+
+    <div class="section fade-up d1">
+      <div class="section-header">
+        <h2 class="section-title">Indicadores Principais</h2>
+        <span class="section-label">Desempenho da safra</span>
+      </div>
+      <div class="kpi-grid" id="kpi-grid"></div>
+    </div>
+
+    <div class="section fade-up d2">
+      <div class="section-header">
+        <h2 class="section-title">Rebanho & Propriedade</h2>
+        <span class="section-label">Inventário e estrutura</span>
+      </div>
+      <div class="cards-grid">
+        <div class="card">
+          <div class="card-title">🐄 Inventário do Rebanho</div>
+          <div id="card-rebanho"></div>
+        </div>
+        <div class="card">
+          <div class="card-title">🗺️ Áreas & Reprodução</div>
+          <div id="card-areas"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section fade-up d3">
+      <div class="section-header">
+        <h2 class="section-title">Benchmarking</h2>
+        <span class="section-label">Comparativo com referências do setor</span>
+      </div>
+      <div class="card">
+        <table class="bench-table">
+          <thead><tr><th>Indicador</th><th>Realizado</th><th>Referência</th><th>Status</th></tr></thead>
+          <tbody id="bench-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="section fade-up d4">
+      <div class="section-header">
+        <h2 class="section-title">Perfil Financeiro</h2>
+        <span class="section-label">Resultado da safra</span>
+      </div>
+      <div class="fin-summary" id="fin-summary"></div>
+      <div class="cards-grid">
+        <div class="card">
+          <div class="card-title">💰 Produção & Receita</div>
+          <div id="card-receitas"></div>
+        </div>
+        <div class="card">
+          <div class="card-title">📉 Desembolso por categoria</div>
+          <div id="card-despesas"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section" id="section-obs" style="display:none">
+      <div class="section-header">
+        <h2 class="section-title">Diagnóstico & Objetivos</h2>
+        <span class="section-label">Análise e Ponto B</span>
+      </div>
+      <div class="cards-grid">
+        <div>
+          <div class="obs-title">📋 Observações</div>
+          <div class="obs-box" id="obs-text"></div>
+        </div>
+        <div class="pontob-box">
+          <div class="pontob-label">Ponto B — Objetivo</div>
+          <div class="pontob-title">Onde queremos chegar</div>
+          <div class="pontob-text" id="pontob-text"></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <footer class="app-footer">
+    <div class="footer-info" id="footer-info">—</div>
+    <button class="btn-ppt" onclick="gerarPPT()">📊 Gerar Apresentação</button>
+  </footer>
+</div>
+
+<script>
+const BENCH = [
+  {label:'GMD Global', key:'gmd_global', sec:'indicadores_produtivos', ref:0.434, unit:'kg/dia', melhor:'maior', fmt:v=>v.toFixed(3)},
+  {label:'Lotação Global', key:'lotacao_global_ua_ha', sec:'indicadores_produtivos', ref:1.5, unit:'UA/ha', melhor:'maior', fmt:v=>v.toFixed(2)},
+  {label:'Desembolso Cab/Mês', key:'desembolso_cab_mes', sec:'financeiro', ref:80, unit:'R$/cab/mês', melhor:'menor', fmt:v=>'R$ '+fmtN(v,0)},
+  {label:'Preço @ Machos', key:'arr_machos', sec:'preco_venda', ref:300, unit:'R$/@', melhor:'maior', fmt:v=>'R$ '+fmtN(v,0)},
+  {label:'Produção @/ha', key:'producao_arr_ha', sec:'indicadores_produtivos', ref:14, unit:'@/ha', melhor:'maior', fmt:v=>v.toFixed(1)},
+  {label:'Fertilidade Geral', key:'fertilidade_geral', sec:'reproducao', ref:83, unit:'%', melhor:'maior', fmt:v=>v.toFixed(1)+'%'},
+  {label:'Taxa de Desmame', key:'taxa_desmame', sec:'reproducao', ref:75, unit:'%', melhor:'maior', fmt:v=>v.toFixed(1)+'%'},
+  {label:'Mort. Bezerros', key:'bezerros_pct', sec:'mortalidade', ref:2.5, unit:'%', melhor:'menor', fmt:v=>v.toFixed(1)+'%'},
+];
+
+function fmtN(v,dec=0){
+  if(!v&&v!==0||isNaN(v))return'—';
+  return Number(v).toLocaleString('pt-BR',{minimumFractionDigits:dec,maximumFractionDigits:dec});
+}
+function fmtR(v){return'R$ '+fmtN(v,0);}
+
+function getStatus(val,ref,melhor){
+  if(!val||val===0)return'neutro';
+  const r=melhor==='maior'?val/ref:ref/val;
+  return r>=0.9?'bom':r>=0.6?'atencao':'ruim';
+}
+
+function getPct(val,ref,melhor){
+  if(!val||val===0)return 0;
+  return Math.min(melhor==='maior'?val/ref:ref/val,1)*100;
+}
+
+function statusLabel(s){
+  return s==='bom'?'✓ OK':s==='atencao'?'⚠ Atenção':'✗ Abaixo';
+}
+
+function row(label,value,cls=''){
+  return`<div class="data-row"><span class="data-label">${label}</span><span class="data-value ${cls}">${value}</span></div>`;
+}
+
+function renderApp(d){
+  const id=d.identificacao||{};
+  const ar=d.areas||{};
+  const rb=d.rebanho||{};
+  const ip=d.indicadores_produtivos||{};
+  const fn=d.financeiro||{};
+  const pv=d.preco_venda||{};
+  const rp=d.reproducao||{};
+  const mt=d.mortalidade||{};
+  const dg=d.diagnostico||{};
+
+  document.getElementById('h-safra').textContent='Safra '+(id.safra||'—');
+  document.getElementById('h-data').textContent=d.gerado_em||'—';
+  document.getElementById('hero-nome').innerHTML=(id.nome_fazenda||'Fazenda')+' <span>·</span>';
+  document.getElementById('hero-sub').textContent=[id.municipio,id.estado,id.sistema].filter(Boolean).join(' · ');
+
+  document.getElementById('hero-stats').innerHTML=[
+    {val:fmtN(rb.rebanho_medio_cab,0),label:'Rebanho Médio (cab)'},
+    {val:fmtN(ar.pastagem_ha,0)+' ha',label:'Pastagem'},
+    {val:fmtN(ip.producao_arr,0),label:'Arrobas Produzidas'},
+    {val:fmtR(fn.faturamento_pecuaria),label:'Faturamento'},
+  ].map(s=>`<div><div class="hero-stat-val">${s.val}</div><div class="hero-stat-label">${s.label}</div></div>`).join('');
+
+  const kpis=[
+    {label:'GMD Global',val:ip.gmd_global,fmt:v=>v.toFixed(3),unit:'kg/dia',ref:0.434,melhor:'maior'},
+    {label:'Lotação',val:ip.lotacao_global_ua_ha,fmt:v=>v.toFixed(2),unit:'UA/ha',ref:1.5,melhor:'maior'},
+    {label:'Desembolso',val:fn.desembolso_cab_mes,fmt:v=>'R$ '+fmtN(v,0),unit:'por cab/mês',ref:80,melhor:'menor'},
+    {label:'Preço @',val:pv.arr_machos,fmt:v=>'R$ '+fmtN(v,0),unit:'machos abate',ref:300,melhor:'maior'},
+  ];
+
+  document.getElementById('kpi-grid').innerHTML=kpis.map(k=>{
+    const s=getStatus(k.val,k.ref,k.melhor);
+    const p=getPct(k.val,k.ref,k.melhor);
+    const dv=k.val&&k.val!==0?k.fmt(k.val):'—';
+    return`<div class="kpi-card ${s!=='neutro'?s:''}">
+      <div class="kpi-label">${k.label}</div>
+      <div class="kpi-value">${dv}</div>
+      <div class="kpi-unit">${k.unit}</div>
+      <div class="kpi-bench-row">
+        <span class="kpi-bench-label">Ref: ${k.ref}</span>
+        <div class="kpi-bar"><div class="kpi-bar-fill" style="width:${p}%"></div></div>
+        ${s!=='neutro'?`<span class="kpi-status">${statusLabel(s)}</span>`:''}
+      </div>
+    </div>`;
+  }).join('');
+
+  document.getElementById('card-rebanho').innerHTML=[
+    row('Estoque Inicial',fmtN(rb.estoque_inicial_cab,0)+' cab'),
+    row('Estoque Final',fmtN(rb.estoque_final_cab,0)+' cab'),
+    row('Nascimentos',fmtN(rb.nascimentos,0)+' cab'),
+    row('Mortes',fmtN(rb.mortes,0)+' cab',rb.mortes>0?'atencao':''),
+    row('Vendas & Abates',fmtN(rb.vendas_abates,0)+' cab'),
+    row('Estoque Inicial (@)',fmtN(rb.estoque_inicial_arr,0)+' @'),
+    row('Estoque Final (@)',fmtN(rb.estoque_final_arr,0)+' @','destaque'),
+  ].join('');
+
+  document.getElementById('card-areas').innerHTML=[
+    row('Pastagem Total',fmtN(ar.pastagem_ha,0)+' ha'),
+    row('Área Explorada',fmtN(ar.area_explorada_ha,0)+' ha'),
+    row('Área Agricultura',fmtN(ar.area_agricultura_ha,0)+' ha'),
+    row('Fertilidade Geral',rp.fertilidade_geral?rp.fertilidade_geral.toFixed(1)+'%':'—',getStatus(rp.fertilidade_geral,83,'maior')),
+    row('Fertilidade Novilhas',rp.fertilidade_novilhas?rp.fertilidade_novilhas.toFixed(1)+'%':'—'),
+    row('Taxa de Desmame',rp.taxa_desmame?rp.taxa_desmame.toFixed(1)+'%':'—',getStatus(rp.taxa_desmame,75,'maior')),
+    row('Peso Desmame ♂',fmtN(rp.peso_desmame_macho_nelore,0)+' kg'),
+    row('Peso Desmame ♀',fmtN(rp.peso_desmame_femea_nelore,0)+' kg'),
+  ].join('');
+
+  document.getElementById('bench-body').innerHTML=BENCH.map(b=>{
+    const val=(d[b.sec]||{})[b.key];
+    const s=getStatus(val,b.ref,b.melhor);
+    const dv=val&&val!==0?b.fmt(val):'—';
+    return`<tr>
+      <td>${b.label}</td>
+      <td style="font-family:'DM Mono',monospace">${dv}</td>
+      <td style="font-family:'DM Mono',monospace;color:var(--cinza)">${b.ref} ${b.unit}</td>
+      <td><span class="pill pill-${s!=='neutro'?s:'atencao'}">${statusLabel(s)}</span></td>
+    </tr>`;
+  }).join('');
+
+  const resultado=(fn.faturamento_pecuaria||0)-(fn.desembolso_total||0);
+  document.getElementById('fin-summary').innerHTML=[
+    {label:'Faturamento',val:fmtR(fn.faturamento_pecuaria),sub:fmtR(fn.faturamento_ha)+'/ha',cor:'var(--verde-medio)'},
+    {label:'Desembolso Total',val:fmtR(fn.desembolso_total),sub:fmtR(fn.desembolso_cab_mes)+'/cab/mês',cor:'var(--vermelho)'},
+    {label:'Resultado',val:fmtR(resultado),sub:fmtR(fn.resultado_ha)+'/ha',cor:resultado>=0?'var(--verde-claro)':'var(--vermelho)'},
+  ].map(f=>`<div class="fin-block">
+    <div class="fin-block-label">${f.label}</div>
+    <div class="fin-block-value" style="color:${f.cor}">${f.val}</div>
+    <div class="fin-block-sub">${f.sub}</div>
+  </div>`).join('');
+
+  document.getElementById('card-receitas').innerHTML=[
+    row('Faturamento Pecuária',fmtR(fn.faturamento_pecuaria),'positivo'),
+    row('Faturamento R$/ha',fmtR(fn.faturamento_ha)),
+    row('Produção Total (@)',fmtN(ip.producao_arr,0)+' @'),
+    row('Produção @/ha',(ip.producao_arr_ha||0).toFixed(1)+' @/ha','destaque'),
+    row('Desfrute',(ip.desfrute_pct||0).toFixed(1)+'%'),
+  ].join('');
+
+  document.getElementById('card-despesas').innerHTML=[
+    row('Desembolso Total',fmtR(fn.desembolso_total),'negativo'),
+    row('Desembolso Cab/Mês',fmtR(fn.desembolso_cab_mes)),
+    row('Insumos',fmtR(fn.desembolso_insumos)),
+    row('Mão de Obra',fmtR(fn.desembolso_mao_obra)),
+    row('Pastagem',fmtR(fn.desembolso_pastagem)),
+  ].join('');
+
+  if(dg.observacoes||dg.ponto_b){
+    document.getElementById('section-obs').style.display='block';
+    document.getElementById('obs-text').textContent=dg.observacoes||'Nenhuma observação registrada.';
+    document.getElementById('pontob-text').textContent=dg.ponto_b||'Não definido.';
+  }
+
+  document.getElementById('footer-info').textContent=
+    `${id.nome_fazenda||'—'} · Safra ${id.safra||'—'} · Gerado em ${d.gerado_em||'—'}`;
+
+  document.getElementById('drop-screen').style.display='none';
+  document.getElementById('app').style.display='block';
+  window.scrollTo(0,0);
+  window._dadosDiag=d;
+}
+
+function carregarJSON(file){
+  const r=new FileReader();
+  r.onload=e=>{
+    try{ renderApp(JSON.parse(e.target.result)); }
+    catch(err){ alert('Erro ao ler o arquivo JSON. Verifique se é o arquivo correto gerado pela planilha.'); }
+  };
+  r.readAsText(file,'UTF-8');
+}
+
+const dropZone=document.getElementById('drop-zone');
+const dropScreen=document.getElementById('drop-screen');
+
+dropScreen.addEventListener('dragover',e=>{e.preventDefault();dropZone.classList.add('drag-over');});
+dropScreen.addEventListener('dragleave',()=>dropZone.classList.remove('drag-over'));
+dropScreen.addEventListener('drop',e=>{
+  e.preventDefault();dropZone.classList.remove('drag-over');
+  const f=e.dataTransfer.files[0];
+  if(f&&f.name.endsWith('.json'))carregarJSON(f);
+  else alert('Por favor, selecione um arquivo .json');
+});
+document.getElementById('file-input').addEventListener('change',e=>{
+  if(e.target.files[0])carregarJSON(e.target.files[0]);
+});
+dropZone.addEventListener('click',()=>document.getElementById('file-input').click());
+
+function resetApp(){
+  document.getElementById('drop-screen').style.display='flex';
+  document.getElementById('app').style.display='none';
+  document.getElementById('file-input').value='';
+}
+
+function gerarPPT(){
+  alert('Geração de apresentação PPT em desenvolvimento.\nEsta funcionalidade será adicionada na próxima versão.');
+}
+</script>
+</body>
+</html>
